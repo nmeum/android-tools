@@ -29,8 +29,8 @@ set(ANDROID_MKE2FS_NAME "mke2fs.android")
 
 # Version of android-tools and the version of boringssl being used.
 # See: https://android.googlesource.com/platform/external/boringssl/+/platform-tools-${ANDROID_VERSION}/BORINGSSL_REVISION
-set(ANDROID_VERSION 37.0.0p1)
-set(BORINGSSL_VERSION d32c35e573fc9c8dbe0436805cd557065892de4c)
+set(ANDROID_VERSION 37.0.1)
+set(BORINGSSL_VERSION 825a42ab64264250e13bc4b94155d10ed9d92298)
 
 # Vendor string used in version outputs.
 set(ANDROID_VENDOR android-tools)

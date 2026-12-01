@@ -1,0 +1,105 @@
+From 03e152240862832746d845d35167c5216dab4489 Mon Sep 17 00:00:00 2001
+From: LuK1337 <priv.luk@gmail.com>
+Date: Wed, 2 Dec 2026 13:45:23 +0100
+Subject: [PATCH] libselinux: Fix build on macOS
+
+---
+ libselinux/include/selinux/selinux.h |  1 -
+ libselinux/src/label_file.c          | 16 ++++++++++++++++
+ libselinux/src/regex.c               |  9 +++++++++
+ libselinux/src/selinux_internal.h    |  6 ++++++
+ 4 files changed, 31 insertions(+), 1 deletion(-)
+
+diff --git a/libselinux/include/selinux/selinux.h b/libselinux/include/selinux/selinux.h
+index 364f955..ca05c8f 100644
+--- a/libselinux/include/selinux/selinux.h
++++ b/libselinux/include/selinux/selinux.h
+@@ -4,7 +4,6 @@
+ #include <stdint.h>
+ #include <sys/types.h>
+ #include <stdarg.h>
+-#include <asm/bitsperlong.h>
+ 
+ #ifdef __cplusplus
+ extern "C" {
+diff --git a/libselinux/src/label_file.c b/libselinux/src/label_file.c
+index 3147158..dbf4b84 100644
+--- a/libselinux/src/label_file.c
++++ b/libselinux/src/label_file.c
+@@ -7,7 +7,16 @@
+  */
+ 
+ #include <assert.h>
++#ifdef __APPLE__
++#include <libkern/OSByteOrder.h>
++#define be16toh(x) OSSwapBigToHostInt16(x)
++#define be32toh(x) OSSwapBigToHostInt32(x)
++#define be64toh(x) OSSwapBigToHostInt64(x)
++#define le32toh(x) OSSwapLittleToHostInt32(x)
++#define htobe32(x) OSSwapHostToBigInt32(x)
++#else
+ #include <endian.h>
++#endif
+ #include <fcntl.h>
+ #include <stdarg.h>
+ #include <string.h>
+@@ -26,6 +35,13 @@
+ #include "selinux_internal.h"
+ #include "label_file.h"
+ 
++#ifdef __APPLE__
++static inline void *mempcpy(void *dst, const void *src, size_t n)
++{
++	return (char *)memcpy(dst, src, n) + n;
++}
++#endif
++
+ #ifdef FUZZING_BUILD_MODE_UNSAFE_FOR_PRODUCTION
+ #define FUZZ_EXTERN
+ #else
+diff --git a/libselinux/src/regex.c b/libselinux/src/regex.c
+index 3f7df4c..5aa90e7 100644
+--- a/libselinux/src/regex.c
++++ b/libselinux/src/regex.c
+@@ -1,5 +1,14 @@
+ #include <assert.h>
++#ifdef __APPLE__
++#include <libkern/OSByteOrder.h>
++#define be16toh(x) OSSwapBigToHostInt16(x)
++#define be32toh(x) OSSwapBigToHostInt32(x)
++#define be64toh(x) OSSwapBigToHostInt64(x)
++#define le32toh(x) OSSwapLittleToHostInt32(x)
++#define htobe32(x) OSSwapHostToBigInt32(x)
++#else
+ #include <endian.h>
++#endif
+ #include <pthread.h>
+ #include <stdint.h>
+ #include <stdio.h>
+diff --git a/libselinux/src/selinux_internal.h b/libselinux/src/selinux_internal.h
+index b33fa40..0d211c1 100644
+--- a/libselinux/src/selinux_internal.h
++++ b/libselinux/src/selinux_internal.h
+@@ -17,6 +17,11 @@ extern size_t selinux_page_size;
+ #pragma weak pthread_getspecific
+ 
+ /* Call handler iff the first call.  */
++#ifdef __APPLE__
++/* pthread_once_t is a struct on macOS and pthreads are always in libc. */
++#define __selinux_once(ONCE_CONTROL, INIT_FUNCTION) \
++	pthread_once(&(ONCE_CONTROL), (INIT_FUNCTION))
++#else
+ #define __selinux_once(ONCE_CONTROL, INIT_FUNCTION)                     \
+ 	do {                                                            \
+ 		if (pthread_once != NULL)                               \
+@@ -26,6 +31,7 @@ extern size_t selinux_page_size;
+ 			(ONCE_CONTROL) = 2;                             \
+ 		}                                                       \
+ 	} while (0)
++#endif
+ 
+ /* Pthread key macros */
+ #define __selinux_key_create(KEY, DESTRUCTOR) \
+-- 
+2.56.1
+

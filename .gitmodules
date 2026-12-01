@@ -50,6 +50,10 @@
 	shallow = true
 	path = vendor/fmtlib
 	url = https://android.googlesource.com/platform/external/fmtlib.git
+[submodule "vendor/libprocinfo"]
+	shallow = true
+	path = vendor/libprocinfo
+	url = https://android.googlesource.com/platform/system/libprocinfo
 [submodule "vendor/libufdt"]
 	shallow = true
 	path = vendor/libufdt

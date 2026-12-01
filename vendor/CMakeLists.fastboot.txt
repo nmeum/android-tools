@@ -14,6 +14,7 @@ target_include_directories(libzip PUBLIC
 	libbase/include)
 
 add_library(libutil STATIC
+	core/libutils/binder/Unicode.cpp
 	core/libutils/FileMap.cpp
 	core/libutils/JenkinsHash.cpp
 	core/libutils/LightRefBase.cpp
@@ -47,7 +48,6 @@ add_library(libselinux STATIC
 	selinux/libselinux/src/booleans.c
 	selinux/libselinux/src/callbacks.c
 	selinux/libselinux/src/freecon.c
-	selinux/libselinux/src/hashtab.c
 	selinux/libselinux/src/label_backends_android.c
 	selinux/libselinux/src/label.c
 	selinux/libselinux/src/label_support.c
@@ -55,7 +55,12 @@ add_library(libselinux STATIC
 	selinux/libselinux/src/setrans_client.c
 	selinux/libselinux/src/sha1.c
 	selinux/libselinux/src/label_file.c
-	selinux/libselinux/src/regex.c)
+	selinux/libselinux/src/regex.c
+	selinux/libselinux/src/selinux_internal.c)
+
+if(HAVE_REALLOCARRAY)
+	target_compile_definitions(libselinux PRIVATE HAVE_REALLOCARRAY)
+endif()
 
 if(HAVE_STRLCPY)
 	target_compile_definitions(libselinux PRIVATE HAVE_STRLCPY)
@@ -67,6 +72,7 @@ target_compile_definitions(libselinux PRIVATE
 	-DDISABLE_BOOL -DNO_MEDIA_BACKEND -DNO_X_BACKEND -DNO_DB_BACKEND
 	-DPCRE2_CODE_UNIT_WIDTH=8)
 target_include_directories(libselinux PUBLIC
+	core/libcutils/include
 	selinux/libselinux/include selinux/libsepol/include)
 
 add_library(libsepol

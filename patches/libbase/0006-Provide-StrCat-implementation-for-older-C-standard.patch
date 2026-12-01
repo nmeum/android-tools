@@ -1,0 +1,55 @@
+From f3cdaaad512eb9e119ae4469fd5d95e8bf6462d9 Mon Sep 17 00:00:00 2001
+From: LuK1337 <priv.luk@gmail.com>
+Date: Tue, 1 Dec 2026 21:00:14 +0100
+Subject: [PATCH] Provide StrCat implementation for older C++ standard
+
+---
+ include/android-base/strings.h | 32 ++++++++++++++++++++++++++++++++
+ 1 file changed, 32 insertions(+)
+
+diff --git a/include/android-base/strings.h b/include/android-base/strings.h
+index eb26733..5d30218 100644
+--- a/include/android-base/strings.h
++++ b/include/android-base/strings.h
+@@ -67,6 +67,38 @@ std::string StrCat(
+ 
+     return ret;
+ }
++#else
++template <typename... Others>
++std::string StrCat(
++    std::string_view first,
++    std::string_view second,
++    const Others&... others)
++{
++    static_assert(
++        (std::is_convertible<Others, std::string_view>::value && ...),
++        "All arguments must be convertible to std::string_view"
++    );
++
++    const std::array<std::string_view, sizeof...(others)> views{
++        {std::string_view(others)...}
++    };
++
++    std::string::size_type sum = first.size() + second.size();
++
++    for (auto v : views)
++        sum += v.size();
++
++    std::string ret;
++    ret.reserve(sum);
++
++    ret.append(first.data(), first.size());
++    ret.append(second.data(), second.size());
++
++    for (auto v : views)
++        ret.append(v.data(), v.size());
++
++    return ret;
++}
+ #endif  // __cplusplus >= 202302L
+ 
+ // Splits a string into a vector of strings.
+-- 
+2.56.1
+

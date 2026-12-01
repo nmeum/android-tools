@@ -47,6 +47,7 @@ set(android-vendored
 	core
 	extras
 	libbase
+	libprocinfo
 	libufdt
 	libziparchive
 	logging
@@ -113,6 +114,7 @@ include_directories(${PROTOBUF_INCLUDE_DIRS})
 include_directories(${CMAKE_CURRENT_BINARY_DIR})
 
 include(CMakeLists.libbase.txt)
+include(CMakeLists.libprocinfo.txt)
 include(CMakeLists.adb.txt)
 include(CMakeLists.sparse.txt)
 include(CMakeLists.fastboot.txt)

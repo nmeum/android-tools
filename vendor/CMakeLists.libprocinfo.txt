@@ -1,0 +1,12 @@
+if(APPLE)
+	add_library(libprocinfo INTERFACE)
+	set(libprocinfo_scope INTERFACE)
+else()
+	add_library(libprocinfo STATIC
+		libprocinfo/process.cpp)
+	set(libprocinfo_scope PUBLIC)
+endif()
+
+target_include_directories(libprocinfo ${libprocinfo_scope}
+	libbase/include
+	libprocinfo/include)
