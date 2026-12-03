@@ -29,6 +29,7 @@ set(libadb_SOURCES
 	adb/client/adb_install.cpp
 	adb/client/adb_wifi.cpp
 	adb/client/auth.cpp
+	adb/client/blame_kill.cpp
 	adb/client/bugreport.cpp
 	adb/client/commandline.cpp
 	adb/client/console.cpp
@@ -51,6 +52,8 @@ set(libadb_SOURCES
 	adb/client/transport_mdns.cpp
 	adb/client/transport_usb.cpp
 	adb/client/pairing/pairing_client.cpp
+	adb/client/adbusb/adb_usb_connection.cpp
+	adb/client/adbusb/adb_usb_descriptors.cpp
 	adb/pairing_auth/aes_128_gcm.cpp
 	adb/pairing_auth/pairing_auth.cpp
 	adb/pairing_connection/pairing_connection.cpp
@@ -67,11 +70,13 @@ set(libadb_SOURCES
 
 if(APPLE)
 	list(APPEND libadb_SOURCES
-		adb/client/usb_osx.cpp)
+		adb/client/usb_osx.cpp
+		adb/client/adbusb/macos.cpp)
 else()
 	list(APPEND libadb_SOURCES
 		adb/client/usb_linux.cpp
-		adb/client/usb_linux_netlink.cpp)
+		adb/client/usb_linux_netlink.cpp
+		adb/client/adbusb/linux.cpp)
 endif()
 
 if(ANDROID_TOOLS_ADB_ENABLE_MDNS)
@@ -94,6 +99,7 @@ target_include_directories(libadb PUBLIC
 	core/libcrypto_utils/include
 	core/libcutils/include
 	libbase/include
+	libprocinfo/include
 	libziparchive/include)
 
 if(ANDROID_TOOLS_USE_BUNDLED_LIBUSB)
@@ -236,6 +242,8 @@ target_link_libraries(adb
 	libcutils
 	libdiagnoseusb
 	liblog
+	libprocinfo
+	libutil
 	libzip
 	crypto
 	ssl

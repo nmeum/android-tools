@@ -1,4 +1,4 @@
-From 5f83bc5634b857b4503167ce46e1772d03e573ee Mon Sep 17 00:00:00 2001
+From bcd174e1ad69e95f162c0c71d624e31b3dad1169 Mon Sep 17 00:00:00 2001
 From: LuK1337 <priv.luk@gmail.com>
 Date: Sat, 1 Aug 2026 20:11:03 +0200
 Subject: [PATCH] adbmdns: Fix crate type, dependencies and lib name
@@ -8,7 +8,7 @@ Subject: [PATCH] adbmdns: Fix crate type, dependencies and lib name
  1 file changed, 4 insertions(+), 3 deletions(-)
 
 diff --git a/client/adbmdns/Cargo.toml b/client/adbmdns/Cargo.toml
-index 63e08e6..1446935 100644
+index 1258e4f..6e691f2 100644
 --- a/client/adbmdns/Cargo.toml
 +++ b/client/adbmdns/Cargo.toml
 @@ -4,8 +4,9 @@ version = "0.1.0"
@@ -22,7 +22,7 @@ index 63e08e6..1446935 100644
  
  [dependencies]
  socket2 = { version = "0.4.0", features = ["all"] }
-@@ -14,11 +15,11 @@ simple-dns = "0.11.0"
+@@ -14,12 +15,12 @@ simple-dns = "0.11.0"
  zerocopy = { version = "0.8.26", features = ["derive"] }
  libc = "0.2.174"
  anyhow = "1.0.99"
@@ -30,6 +30,7 @@ index 63e08e6..1446935 100644
 +nix = { version = "0.29.0", features = ["net", "socket", "uio"] }
  if-addrs = "0.14.0"
  mio = { version = "1.1.0", features = ["net", "os-poll"] }
+ libloading = "0.8.6"
  
 -[dependencies.windows-sys]
 +[target.'cfg(windows)'.dependencies.windows-sys]
@@ -37,5 +38,5 @@ index 63e08e6..1446935 100644
  features = [
      "Win32_Foundation",
 -- 
-2.55.0
+2.56.1
 

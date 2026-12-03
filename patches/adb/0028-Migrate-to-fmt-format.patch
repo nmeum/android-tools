@@ -1,43 +1,64 @@
-From 73c5f3d3753ccdd40a43fe1981150df8c71dbf23 Mon Sep 17 00:00:00 2001
+From 09ad684934fe6e4d181769472125dc84b2ee9c40 Mon Sep 17 00:00:00 2001
 From: LuK1337 <priv.luk@gmail.com>
 Date: Fri, 13 Mar 2026 00:15:41 +0100
 Subject: [PATCH] Migrate to fmt::format()
 
 Restores support for older toolchains.
 ---
- adb.cpp                        |  2 +-
- client/adb_wifi.cpp            |  2 +-
+ adb.cpp                        |  3 ++-
+ client/adb_wifi.cpp            |  3 ++-
  client/adbmdns/adbmdns.cpp     |  8 +++++---
- client/discovered_services.cpp |  4 ++--
+ client/adbusb/macos.cpp        | 12 ++++++------
+ client/adbusb/windows.cpp      |  2 +-
+ client/blame_kill.cpp          | 18 +++++++++---------
+ client/discovered_services.cpp |  6 ++++--
  client/discovered_services.h   |  6 +++---
  client/incremental.cpp         | 22 +++++++++++-----------
  client/incremental_utils.cpp   | 14 +++++++-------
- client/transport_mdns.cpp      |  8 ++++----
+ client/transport_mdns.cpp      |  9 +++++----
  client/usb_libusb_device.cpp   | 10 +++++-----
  client/usb_libusb_hotplug.cpp  |  4 +++-
  client/usb_osx.cpp             |  3 ++-
- socket_spec.cpp                |  2 +-
+ daemon/auth.cpp                |  2 +-
+ daemon/jdwp_service.cpp        | 14 +++++++-------
+ socket_spec.cpp                |  3 ++-
  transport.cpp                  |  3 ++-
- 13 files changed, 47 insertions(+), 41 deletions(-)
+ 18 files changed, 77 insertions(+), 65 deletions(-)
 
 diff --git a/adb.cpp b/adb.cpp
-index 8f01d95..1197bdd 100644
+index 51b77198..2337e152 100644
 --- a/adb.cpp
 +++ b/adb.cpp
-@@ -433,7 +433,7 @@ static void handle_new_connection(atransport* t, apacket* p) {
+@@ -46,6 +46,7 @@
+ #include <android-base/stringprintf.h>
+ #include <android-base/strings.h>
+ #include <android-base/utf8.h>
++#include <fmt/format.h>
+ #include <diagnose_usb.h>
+ 
+ #include <build/version.h>
+@@ -433,7 +434,7 @@ static void handle_new_connection(atransport* t, apacket* p) {
  }
  
  void handle_packet(apacket* p, atransport* t) {
--    VLOG(PACKETS) << std::format("packet <-- {}{}{}{}", ((char*)(&(p->msg.command)))[0],
-+    VLOG(PACKETS) << fmt::format("packet <-- {}{}{}{}", ((char*)(&(p->msg.command)))[0],
+-    DLOG(PACKETS) << std::format("packet <-- {}{}{}{}", ((char*)(&(p->msg.command)))[0],
++    DLOG(PACKETS) << fmt::format("packet <-- {}{}{}{}", ((char*)(&(p->msg.command)))[0],
                                   ((char*)(&(p->msg.command)))[1], ((char*)(&(p->msg.command)))[2],
                                   ((char*)(&(p->msg.command)))[3]);
  
 diff --git a/client/adb_wifi.cpp b/client/adb_wifi.cpp
-index 0141d9c..8a00f8d 100644
+index 1759b463..402de0da 100644
 --- a/client/adb_wifi.cpp
 +++ b/client/adb_wifi.cpp
-@@ -227,7 +227,7 @@ void adb_wifi_pair_device(const std::string& host, const std::string& password,
+@@ -25,6 +25,7 @@
+ #include <adb/crypto/x509_generator.h>
+ #include <android-base/file.h>
+ #include <android-base/parsenetaddress.h>
++#include <fmt/format.h>
+ #include "client/pairing/pairing_client.h"
+ #include "client/transport_mdns.h"
+ 
+@@ -230,7 +231,7 @@ void adb_wifi_pair_device(const std::string& host, const std::string& password,
  
      PairingResultWaiter waiter;
      std::unique_lock<std::mutex> lock(waiter.mutex_);
@@ -47,7 +68,7 @@ index 0141d9c..8a00f8d 100644
                                               : host,
                         waiter.OnResult, &waiter)) {
 diff --git a/client/adbmdns/adbmdns.cpp b/client/adbmdns/adbmdns.cpp
-index dd88283..ee0005e 100644
+index 6a90ce1b..7b6c7152 100644
 --- a/client/adbmdns/adbmdns.cpp
 +++ b/client/adbmdns/adbmdns.cpp
 @@ -17,6 +17,8 @@
@@ -71,7 +92,7 @@ index dd88283..ee0005e 100644
          return Base::format("Enum(" + std::to_string(e) + ")", ctx);
      }
  };
-@@ -78,7 +80,7 @@ static std::vector<std::vector<uint8_t>> parseTxt(const uint32_t num_txt_kv,
+@@ -96,7 +98,7 @@ static std::vector<std::vector<uint8_t>> parseTxt(const uint32_t num_txt_kv,
      for (uint32_t kv_index = 0; kv_index < num_txt_kv; kv_index++) {
          std::string key(txt_kvs[kv_index].key, txt_kvs[kv_index].key_size);
          std::string value(txt_kvs[kv_index].value, txt_kvs[kv_index].value_size);
@@ -80,11 +101,175 @@ index dd88283..ee0005e 100644
  
          // Convert string into vector<uint8_t>
          std::vector<uint8_t> u8_vec;
+diff --git a/client/adbusb/macos.cpp b/client/adbusb/macos.cpp
+index 9107f071..7a71327e 100644
+--- a/client/adbusb/macos.cpp
++++ b/client/adbusb/macos.cpp
+@@ -27,7 +27,6 @@
+ 
+ #include <atomic>
+ #include <chrono>
+-#include <format>
+ #include <memory>
+ #include <mutex>
+ #include <thread>
+@@ -36,6 +35,7 @@
+ 
+ #include <android-base/logging.h>
+ #include <android-base/thread_annotations.h>
++#include <fmt/format.h>
+ 
+ #include "adb.h"
+ #include "adb_trace.h"
+@@ -178,7 +178,7 @@ static std::string darwinErrorToString(IOReturn result) {
+         case kIOUSBUnknownPipeErr:
+             return "pipe ref not recognized";
+         default:
+-            return std::format("unknown error ({:#x})", result);
++            return fmt::format("unknown error ({:#x})", result);
+     }
+ }
+ 
+@@ -429,7 +429,7 @@ static void ProcessUsbInterface(io_service_t usbInterface) {
+     kr = IOKIT_CALL(iface, GetInterfaceSubClass, &subclass);
+     kr = IOKIT_CALL(iface, GetInterfaceProtocol, &protocol);
+     if (!is_adb_interface(if_class, subclass, protocol)) {
+-        DLOG(USB) << std::format(
++        DLOG(USB) << fmt::format(
+                 "Interface '{}' is not an ADB interface: class={}, subclass={}, protocol={}",
+                 interfaceName, if_class, subclass, protocol);
+         return;
+@@ -469,7 +469,7 @@ static void ProcessUsbInterface(io_service_t usbInterface) {
+     kr = IOKIT_CALL(dev, GetLocationID, &locationId);
+     std::string devpath;
+     if (kr == kIOReturnSuccess) {
+-        devpath = std::format("usb:{}X", locationId);
++        devpath = fmt::format("usb:{}X", locationId);
+     }
+ 
+     UInt8 serialIndex = kNoStringPresent;
+@@ -488,7 +488,7 @@ static void ProcessUsbInterface(io_service_t usbInterface) {
+     uint64_t negotiated_speed = GetNegotiatedSpeed(dev);
+     uint64_t max_speed = GetMaxSpeed(dev, negotiated_speed);
+ 
+-    DLOG(USB) << std::format("Found interface='{}' vid={:04x} pid={:04x} serial={}", interfaceName,
++    DLOG(USB) << fmt::format("Found interface='{}' vid={:04x} pid={:04x} serial={}", interfaceName,
+                              vendor, product, serial);
+     if (devpath.empty()) {
+         devpath = serial;
+@@ -499,7 +499,7 @@ static void ProcessUsbInterface(io_service_t usbInterface) {
+     }
+ 
+     if (!transport_server_owns_device(devpath, serial)) {
+-        DLOG(USB) << std::format(
++        DLOG(USB) << fmt::format(
+                 "ignoring device: not owned by this server dev_path: '{}', serial: '{}'", devpath,
+                 serial);
+         return;
+diff --git a/client/adbusb/windows.cpp b/client/adbusb/windows.cpp
+index 350b2019..9a5c9048 100644
+--- a/client/adbusb/windows.cpp
++++ b/client/adbusb/windows.cpp
+@@ -134,7 +134,7 @@ static std::ostream& operator<<(std::ostream& os, const USB_INTERFACE_DESCRIPTOR
+ // Retrieve the last error and convert it to a string
+ static std::string GetLastErrorString() {
+     DWORD dwErrorCode = GetLastError();
+-    return std::format("Error [{}]: {}", dwErrorCode,
++    return fmt::format("Error [{}]: {}", dwErrorCode,
+                        android::base::SystemErrorCodeToString(dwErrorCode));
+ }
+ 
+diff --git a/client/blame_kill.cpp b/client/blame_kill.cpp
+index 9ebf6285..4377bbba 100644
+--- a/client/blame_kill.cpp
++++ b/client/blame_kill.cpp
+@@ -26,7 +26,6 @@
+ 
+ #include <algorithm>
+ #include <cstdlib>
+-#include <format>
+ #include <optional>
+ #include <string>
+ #include <utility>
+@@ -35,12 +34,13 @@
+ #include <android-base/file.h>
+ #include <android-base/parseint.h>
+ #include <android-base/strings.h>
++#include <fmt/format.h>
+ #include <procinfo/process.h>
+ 
+ // Given a PID, read /proc/<pid>/cmdline and return cmdline.
+ static std::string get_process_cmdline(pid_t pid) {
+     std::string cmdline;
+-    std::string path = std::format("/proc/{}/cmdline", pid);
++    std::string path = fmt::format("/proc/{}/cmdline", pid);
+     if (!android::base::ReadFileToString(path, &cmdline)) {
+         return "Unknown";
+     }
+@@ -84,8 +84,8 @@ static std::optional<IpPort> parse_ipv4(const sockaddr_in* sin) {
+     if (!sin) {
+         return {};
+     }
+-    return IpPort{std::format("{:08X}", sin->sin_addr.s_addr),
+-                  std::format("{:04X}", ntohs(sin->sin_port))};
++    return IpPort{fmt::format("{:08X}", sin->sin_addr.s_addr),
++                  fmt::format("{:04X}", ntohs(sin->sin_port))};
+ }
+ 
+ static std::optional<IpPort> parse_ipv6(const sockaddr_in6* sin6) {
+@@ -96,9 +96,9 @@ static std::optional<IpPort> parse_ipv6(const sockaddr_in6* sin6) {
+     memcpy(addr_words, &sin6->sin6_addr, 16);
+     std::string ip;
+     for (uint32_t word : addr_words) {
+-        ip += std::format("{:08X}", word);
++        ip += fmt::format("{:08X}", word);
+     }
+-    return IpPort{ip, std::format("{:04X}", ntohs(sin6->sin6_port))};
++    return IpPort{ip, fmt::format("{:04X}", ntohs(sin6->sin6_port))};
+ }
+ 
+ struct DirDeleter {
+@@ -112,7 +112,7 @@ struct DirDeleter {
+ // Return true is the process <PID> has a socket inode.
+ // target_link is of the form socket:[<inode>].
+ static bool pid_has_fd(pid_t pid, const std::string& target_link) {
+-    std::string fd_dir_path = std::format("/proc/{}/fd", pid);
++    std::string fd_dir_path = fmt::format("/proc/{}/fd", pid);
+     std::unique_ptr<DIR, DirDeleter> fd_dir(opendir(fd_dir_path.c_str()));
+     if (!fd_dir) {
+         return false;
+@@ -121,7 +121,7 @@ static bool pid_has_fd(pid_t pid, const std::string& target_link) {
+     // Iterate through all file descriptor symlinks under /proc/<pid>/fd/
+     // to check if any of them points to our target socket inode link.
+     while (dirent* fd_entry = readdir(fd_dir.get())) {
+-        std::string fd_file = std::format("{}/{}", fd_dir_path, fd_entry->d_name);
++        std::string fd_file = fmt::format("{}/{}", fd_dir_path, fd_entry->d_name);
+         std::string link_target;
+         if (android::base::Readlink(fd_file, &link_target)) {
+             if (link_target == target_link) {
+@@ -137,7 +137,7 @@ static bool pid_has_fd(pid_t pid, const std::string& target_link) {
+ // and check if any of them are pointing to the target socket inode. The string
+ // we have to search for is socket:[<inode>].
+ static std::optional<pid_t> inode_to_pid(uint64_t target_inode) {
+-    std::string target_link = std::format("socket:[{}]", target_inode);
++    std::string target_link = fmt::format("socket:[{}]", target_inode);
+ 
+     std::unique_ptr<DIR, DirDeleter> proc_dir(opendir("/proc"));
+     if (!proc_dir) {
 diff --git a/client/discovered_services.cpp b/client/discovered_services.cpp
-index a5fd0d5..7e7ceb0 100644
+index ff63e1b3..2223ead8 100644
 --- a/client/discovered_services.cpp
 +++ b/client/discovered_services.cpp
-@@ -64,7 +64,7 @@ namespace mdns {
+@@ -18,6 +18,8 @@
+ 
+ #include "adb_trace.h"
+ 
++#include <fmt/format.h>
++
+ #include <algorithm>
+ 
+ std::ostream& operator<<(std::ostream& os, const ServiceInfo& info) {
+@@ -64,7 +66,7 @@ namespace mdns {
  DiscoveredServices discovered_services [[clang::no_destroy]];
  
  static std::string fq_name(const ServiceInfo& si) {
@@ -93,7 +278,7 @@ index a5fd0d5..7e7ceb0 100644
  }
  
  void DiscoveredServices::ServiceCreated(const ServiceInfo& service_info) {
-@@ -124,7 +124,7 @@ void DiscoveredServices::ServiceDeleted(const ServiceInfo& service_info) {
+@@ -124,7 +126,7 @@ void DiscoveredServices::ServiceDeleted(const ServiceInfo& service_info) {
  std::optional<ServiceInfo> DiscoveredServices::FindInstance(const std::string& service,
                                                              const std::string& instance) {
      std::lock_guard lock(services_mutex_);
@@ -103,7 +288,7 @@ index a5fd0d5..7e7ceb0 100644
          return {};
      }
 diff --git a/client/discovered_services.h b/client/discovered_services.h
-index 73fefd4..7bd2413 100644
+index 73fefd4f..7bd24137 100644
 --- a/client/discovered_services.h
 +++ b/client/discovered_services.h
 @@ -17,10 +17,10 @@
@@ -137,7 +322,7 @@ index 73fefd4..7bd2413 100644
      }
  
 diff --git a/client/incremental.cpp b/client/incremental.cpp
-index d63a6d1..e93132c 100644
+index d63a6d16..e93132c7 100644
 --- a/client/incremental.cpp
 +++ b/client/incremental.cpp
 @@ -18,7 +18,6 @@
@@ -244,10 +429,10 @@ index d63a6d1..e93132c 100644
      }
      // Truncate to '\0'. `ReadFdExactly` reads until the end of the steam and leaves the remaining
 diff --git a/client/incremental_utils.cpp b/client/incremental_utils.cpp
-index fae5f83..1eb7961 100644
+index d8c5a18c..7147203a 100644
 --- a/client/incremental_utils.cpp
 +++ b/client/incremental_utils.cpp
-@@ -21,7 +21,6 @@
+@@ -19,7 +19,6 @@
  #include <algorithm>
  #include <array>
  #include <cstring>
@@ -255,7 +440,7 @@ index fae5f83..1eb7961 100644
  #include <numeric>
  #include <optional>
  #include <unordered_set>
-@@ -32,6 +31,7 @@
+@@ -30,6 +29,7 @@
  #include <android-base/strings.h>
  #include <ziparchive/zip_archive.h>
  #include <ziparchive/zip_writer.h>
@@ -263,7 +448,7 @@ index fae5f83..1eb7961 100644
  
  #include "adb_io.h"
  #include "adb_trace.h"
-@@ -71,7 +71,7 @@ static inline std::optional<int32_t> read_int32(borrowed_fd fd, std::string* err
+@@ -69,7 +69,7 @@ static inline std::optional<int32_t> read_int32(borrowed_fd fd, std::string* err
      int32_t result;
      if (!ReadFdExactly(fd, &result, sizeof(result))) {
          *error =
@@ -272,7 +457,7 @@ index fae5f83..1eb7961 100644
          return {};
      }
      return result;
-@@ -79,7 +79,7 @@ static inline std::optional<int32_t> read_int32(borrowed_fd fd, std::string* err
+@@ -77,7 +77,7 @@ static inline std::optional<int32_t> read_int32(borrowed_fd fd, std::string* err
  
  static inline bool skip_int(borrowed_fd fd, std::string* error) {
      if (adb_lseek(fd, 4, SEEK_CUR) < 0) {
@@ -281,7 +466,7 @@ index fae5f83..1eb7961 100644
          return false;
      }
      return true;
-@@ -104,7 +104,7 @@ static inline bool append_bytes_with_size(borrowed_fd fd, std::vector<char>* byt
+@@ -102,7 +102,7 @@ static inline bool append_bytes_with_size(borrowed_fd fd, std::vector<char>* byt
      }
      int32_t size = int32_t(le32toh(*le_size));
      if (size < 0 || size > *bytes_left) {
@@ -290,7 +475,7 @@ index fae5f83..1eb7961 100644
          return false;
      }
      if (size == 0) {
-@@ -115,7 +115,7 @@ static inline bool append_bytes_with_size(borrowed_fd fd, std::vector<char>* byt
+@@ -113,7 +113,7 @@ static inline bool append_bytes_with_size(borrowed_fd fd, std::vector<char>* byt
      bytes->resize(old_size + sizeof(*le_size) + size);
      memcpy(bytes->data() + old_size, &le_size.value(), sizeof(*le_size));
      if (!ReadFdExactly(fd, bytes->data() + old_size + sizeof(*le_size), size)) {
@@ -299,7 +484,7 @@ index fae5f83..1eb7961 100644
                               errno == 0 ? "End of file" : strerror(errno));
          return false;
      }
-@@ -129,7 +129,7 @@ static inline bool skip_bytes_with_size(borrowed_fd fd, std::string* error) {
+@@ -127,7 +127,7 @@ static inline bool skip_bytes_with_size(borrowed_fd fd, std::string* error) {
      }
      int32_t size = int32_t(le32toh(*le_size));
      if (size < 0) {
@@ -308,7 +493,7 @@ index fae5f83..1eb7961 100644
          return false;
      }
      if (adb_lseek(fd, size, SEEK_CUR) < 0) {
-@@ -177,7 +177,7 @@ std::optional<std::pair<off64_t, ssize_t>> skip_id_sig_headers(borrowed_fd fd, s
+@@ -175,7 +175,7 @@ std::optional<std::pair<off64_t, ssize_t>> skip_id_sig_headers(borrowed_fd fd, s
      int32_t tree_size = int32_t(le32toh(*le_tree_size));  // size of the verity tree
      off_t offset = adb_lseek(fd, 0, SEEK_CUR);
      if (offset < 0) {
@@ -318,21 +503,29 @@ index fae5f83..1eb7961 100644
      }
      return std::make_pair(offset, tree_size);
 diff --git a/client/transport_mdns.cpp b/client/transport_mdns.cpp
-index b643fce..809f156 100644
+index 303b06f5..477cd2c0 100644
 --- a/client/transport_mdns.cpp
 +++ b/client/transport_mdns.cpp
-@@ -55,8 +55,8 @@ static void RequestConnectToDevice(const ServiceInfo& info) {
+@@ -29,6 +29,7 @@
+ 
+ #include <android-base/stringprintf.h>
+ #include <android-base/strings.h>
++#include <fmt/format.h>
+ 
+ #include "adb_client.h"
+ #include "adb_mdns.h"
+@@ -53,8 +54,8 @@ static void RequestConnectToDevice(const ServiceInfo& info) {
      std::thread([=] {
-         VLOG(MDNS) << "Attempting to secure connect to instance '" << info << "'";
+         DLOG(MDNS) << "Attempting to secure connect to instance '" << info << "'";
          std::string response;
 -        connect_device(std::format("{}.{}", info.instance, info.service), &response);
--        VLOG(MDNS) << std::format("secure connect to {} regtype {} ({}:{}) : {}", info.instance,
+-        DLOG(MDNS) << std::format("secure connect to {} regtype {} ({}:{}) : {}", info.instance,
 +        connect_device(fmt::format("{}.{}", info.instance, info.service), &response);
-+        VLOG(MDNS) << fmt::format("secure connect to {} regtype {} ({}:{}) : {}", info.instance,
++        DLOG(MDNS) << fmt::format("secure connect to {} regtype {} ({}:{}) : {}", info.instance,
                                    info.service, info.v4_address_string(), info.port, response);
      }).detach();
  }
-@@ -154,7 +154,7 @@ std::string mdns_check() {
+@@ -152,7 +153,7 @@ std::string mdns_check() {
  std::string mdns_list_discovered_services() {
      std::string result;
      auto cb = [&](const ServiceInfo& si) {
@@ -341,7 +534,7 @@ index b643fce..809f156 100644
                                si.port);
      };
      mdns::discovered_services.ForAllServices(cb);
-@@ -171,7 +171,7 @@ std::optional<ServiceInfo> mdns_get_connect_service_info(const std::string& name
+@@ -169,7 +170,7 @@ std::optional<ServiceInfo> mdns_get_connect_service_info(const std::string& name
      }
  
      std::string fq_service =
@@ -351,7 +544,7 @@ index b643fce..809f156 100644
  }
  
 diff --git a/client/usb_libusb_device.cpp b/client/usb_libusb_device.cpp
-index d5d162d..f75178e 100644
+index 090d9ab9..c69808bc 100644
 --- a/client/usb_libusb_device.cpp
 +++ b/client/usb_libusb_device.cpp
 @@ -22,7 +22,6 @@
@@ -370,10 +563,10 @@ index d5d162d..f75178e 100644
  
  #include "adb.h"
  #include "adb_trace.h"
-@@ -255,8 +255,8 @@ bool LibUsbDevice::FindAdbInterface() {
+@@ -246,8 +246,8 @@ bool LibUsbDevice::FindAdbInterface() {
              const uint8_t endpoint_addr = endpoint_desc.bEndpointAddress;
              const uint8_t endpoint_attr = endpoint_desc.bmAttributes;
-             VLOG(USB) << "Scanning endpoint=" << endpoint_num
+             DLOG(USB) << "Scanning endpoint=" << endpoint_num
 -                      << ", addr=" << std::format("{:#02x}", endpoint_addr)
 -                      << ", attr=" << std::format("{:#02x}", endpoint_attr);
 +                      << ", addr=" << fmt::format("{:#02x}", endpoint_addr)
@@ -381,10 +574,10 @@ index d5d162d..f75178e 100644
  
              const uint8_t transfer_type = endpoint_attr & LIBUSB_TRANSFER_TYPE_MASK;
  
-@@ -308,8 +308,8 @@ bool LibUsbDevice::FindAdbInterface() {
+@@ -299,8 +299,8 @@ bool LibUsbDevice::FindAdbInterface() {
      read_endpoint_ = bulk_in;
  
-     VLOG(USB) << "Found ADB interface=" << interface_num_
+     DLOG(USB) << "Found ADB interface=" << interface_num_
 -              << " bulk_in=" << std::format("{:#02x}", bulk_in)
 -              << " bulk_out=" << std::format("{:#02x}", bulk_out);
 +              << " bulk_in=" << fmt::format("{:#02x}", bulk_in)
@@ -393,7 +586,7 @@ index d5d162d..f75178e 100644
  }
  
 diff --git a/client/usb_libusb_hotplug.cpp b/client/usb_libusb_hotplug.cpp
-index 125db35..9570570 100644
+index 7931af60..74a7b2d1 100644
 --- a/client/usb_libusb_hotplug.cpp
 +++ b/client/usb_libusb_hotplug.cpp
 @@ -33,6 +33,8 @@
@@ -409,16 +602,16 @@ index 125db35..9570570 100644
      }
  
      if (!device->IsInitialized()) {
--        VLOG(USB) << std::format("Can't init address='{}', serial='{}'", device->GetAddress(),
-+        VLOG(USB) << fmt::format("Can't init address='{}', serial='{}'", device->GetAddress(),
+-        DLOG(USB) << std::format("Can't init address='{}', serial='{}'", device->GetAddress(),
++        DLOG(USB) << fmt::format("Can't init address='{}', serial='{}'", device->GetAddress(),
                                   device->GetSerial());
          return;
      }
 diff --git a/client/usb_osx.cpp b/client/usb_osx.cpp
-index 0e5af48..730150b 100644
+index 8e8facfa..ed0f321e 100644
 --- a/client/usb_osx.cpp
 +++ b/client/usb_osx.cpp
-@@ -41,6 +41,7 @@
+@@ -39,6 +39,7 @@
  #include <android-base/logging.h>
  #include <android-base/stringprintf.h>
  #include <android-base/thread_annotations.h>
@@ -426,7 +619,7 @@ index 0e5af48..730150b 100644
  
  #include "adb.h"
  #include "transport.h"
-@@ -388,7 +389,7 @@ static std::string darwinErrorToString(IOReturn result) {
+@@ -387,7 +388,7 @@ static std::string darwinErrorToString(IOReturn result) {
          case kIOUSBUnknownPipeErr:
              return "pipe ref not recognized";
          default:
@@ -435,11 +628,93 @@ index 0e5af48..730150b 100644
      }
  }
  
+diff --git a/daemon/auth.cpp b/daemon/auth.cpp
+index dec84fb6..5a3e92f0 100644
+--- a/daemon/auth.cpp
++++ b/daemon/auth.cpp
+@@ -269,7 +269,7 @@ static void adbd_key_removed(const char* public_key, size_t len) {
+ void adbd_auth_init() {
+     auto adbd_auth_version = adbd_auth_get_max_version();
+     auto max_handled_version = 3u;
+-    LOG(INFO) << std::format("adbd_auth detected v={} (max_handled={})", adbd_auth_version,
++    LOG(INFO) << fmt::format("adbd_auth detected v={} (max_handled={})", adbd_auth_version,
+                              max_handled_version);
+     if (adbd_auth_version >= max_handled_version) {
+         AdbdAuthCallbacksV3 cb{};
+diff --git a/daemon/jdwp_service.cpp b/daemon/jdwp_service.cpp
+index d15288c7..f29c3e88 100644
+--- a/daemon/jdwp_service.cpp
++++ b/daemon/jdwp_service.cpp
+@@ -316,13 +316,13 @@ static bool is_process_in_freezer(const ProcessInfo& info) {
+     // use libprocessgroup to make sure we always have the right path.
+     std::string path;
+     if (!CgroupGetAttributePathForProcess("FreezerState", info.uid, info.pid, path)) {
+-        DLOG(JDWP) << std::format("Failed to build frozen path of '{}' (got '{}')", info.pid, path);
++        DLOG(JDWP) << fmt::format("Failed to build frozen path of '{}' (got '{}')", info.pid, path);
+         return false;
+     }
+ 
+     std::string content;
+     if (!android::base::ReadFileToString(path, &content)) {
+-        DLOG(JDWP) << std::format("Failed to read ({})", path);
++        DLOG(JDWP) << fmt::format("Failed to read ({})", path);
+         return false;
+     }
+ 
+@@ -335,19 +335,19 @@ static unique_fd send_socket_to_process(JdwpProcess& proc) {
+     // out of the freezer. Fail instead.
+     if (is_process_in_freezer(proc.process)) {
+         ProcessInfo& info = proc.process;
+-        LOG(WARNING) << std::format("Process {} ({}) is frozen. Denying JDWP connection", info.pid,
++        LOG(WARNING) << fmt::format("Process {} ({}) is frozen. Denying JDWP connection", info.pid,
+                                     info.process_name);
+         return unique_fd{};
+     }
+ 
+     int fds[2];
+     if (adb_socketpair(fds) < 0) {
+-        LOG(WARNING) << std::format("{}: socket pair creation failed: {}", __FUNCTION__,
++        LOG(WARNING) << fmt::format("{}: socket pair creation failed: {}", __FUNCTION__,
+                                     strerror(errno));
+         return unique_fd{};
+     }
+ 
+-    DLOG(JDWP) << std::format("socketpair: ({},{})", fds[0], fds[1]);
++    DLOG(JDWP) << fmt::format("socketpair: ({},{})", fds[0], fds[1]);
+     proc.out_fds.emplace_back(fds[1]);
+     if (proc.out_fds.size() == 1) {
+         fdevent_add(proc.fde, FDE_WRITE);
+@@ -357,7 +357,7 @@ static unique_fd send_socket_to_process(JdwpProcess& proc) {
+ }
+ 
+ unique_fd create_jdwp_connection_fd(pid_t pid) {
+-    DLOG(JDWP) << std::format("looking for pid {} in JDWP process list", pid);
++    DLOG(JDWP) << fmt::format("looking for pid {} in JDWP process list", pid);
+ 
+     for (auto& proc : _jdwp_list) {
+         // Don't allow JDWP connection to a non-debuggable process.
+@@ -371,7 +371,7 @@ unique_fd create_jdwp_connection_fd(pid_t pid) {
+ 
+         return send_socket_to_process(*proc);
+     }
+-    LOG(WARNING) << std::format("search for pid {} failed !!", pid);
++    LOG(WARNING) << fmt::format("search for pid {} failed !!", pid);
+     return unique_fd{};
+ }
+ 
 diff --git a/socket_spec.cpp b/socket_spec.cpp
-index da9f100..e298dc3 100644
+index da9f100b..ccdca92e 100644
 --- a/socket_spec.cpp
 +++ b/socket_spec.cpp
-@@ -243,7 +243,7 @@ bool socket_spec_connect(unique_fd* fd, std::string_view address, int* port,
+@@ -26,6 +26,7 @@
+ #include <android-base/parsenetaddress.h>
+ #include <android-base/stringprintf.h>
+ #include <android-base/strings.h>
++#include <fmt/format.h>
+ #include <cutils/sockets.h>
+ 
+ #include "adb.h"
+@@ -243,7 +244,7 @@ bool socket_spec_connect(unique_fd* fd, std::string_view address, int* port,
                      port_value = mdns_info->port;
                      if (transport_name) {
                          *transport_name =
@@ -449,26 +724,26 @@ index da9f100..e298dc3 100644
                  }
              } else {
 diff --git a/transport.cpp b/transport.cpp
-index 09d7d20..4659717 100644
+index 2d293e6b..d53ee291 100644
 --- a/transport.cpp
 +++ b/transport.cpp
 @@ -46,6 +46,7 @@
- #include <android-base/strings.h>
- #include <android-base/thread_annotations.h>
+ #include <com_android_adbd_flags.h>
+ #endif
  #include <diagnose_usb.h>
 +#include <fmt/format.h>
  
  #include "adb.h"
  #include "adb_auth.h"
-@@ -563,7 +564,7 @@ void FdConnection::Close() {
+@@ -616,7 +617,7 @@ void FdConnection::Close() {
  }
  
  void send_packet(apacket* p, atransport* t) {
--    VLOG(PACKETS) << std::format("packet --> {}{}{}{}", ((char*)(&(p->msg.command)))[0],
-+    VLOG(PACKETS) << fmt::format("packet --> {}{}{}{}", ((char*)(&(p->msg.command)))[0],
+-    DLOG(PACKETS) << std::format("packet --> {}{}{}{}", ((char*)(&(p->msg.command)))[0],
++    DLOG(PACKETS) << fmt::format("packet --> {}{}{}{}", ((char*)(&(p->msg.command)))[0],
                                   ((char*)(&(p->msg.command)))[1], ((char*)(&(p->msg.command)))[2],
                                   ((char*)(&(p->msg.command)))[3]);
  
 -- 
-2.55.0
+2.56.1
 

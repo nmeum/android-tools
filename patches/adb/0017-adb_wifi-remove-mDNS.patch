@@ -1,4 +1,4 @@
-From afd19d466933dda5d316110cd945117c9b34f442 Mon Sep 17 00:00:00 2001
+From 894a8fac25566509240778f26d88b6b08f6d6820 Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?=C4=90o=C3=A0n=20Tr=E1=BA=A7n=20C=C3=B4ng=20Danh?=
  <congdanhqx@gmail.com>
 Date: Sun, 1 Nov 2020 19:44:01 +0700
@@ -9,10 +9,10 @@ Subject: [PATCH] adb_wifi: remove mDNS
  1 file changed, 6 insertions(+)
 
 diff --git a/client/adb_wifi.cpp b/client/adb_wifi.cpp
-index 0f4231f..0141d9c 100644
+index c7f4d547..1759b463 100644
 --- a/client/adb_wifi.cpp
 +++ b/client/adb_wifi.cpp
-@@ -177,7 +177,11 @@ bool KnownWifiHostsFile::IsKnownHost(const std::string& host) {
+@@ -180,7 +180,11 @@ bool KnownWifiHostsFile::IsKnownHost(const std::string& host) {
  
  void adb_wifi_pair_device(const std::string& host, const std::string& password,
                            std::string& response) {
@@ -24,8 +24,8 @@ index 0f4231f..0141d9c 100644
  
      if (!mdns_info.has_value()) {
          // Check the address for a valid address and port.
-@@ -249,5 +253,7 @@ void adb_wifi_pair_device(const std::string& host, const std::string& password,
-     known_wifi_hosts_file.AddKnownHost(device_guid);
+@@ -252,5 +256,7 @@ void adb_wifi_pair_device(const std::string& host, const std::string& password,
+     GetKnownWifiHostsFile().AddKnownHost(device_guid);
  
      // Try to auto-connect.
 +#if ADB_MDNS
@@ -33,5 +33,5 @@ index 0f4231f..0141d9c 100644
 +#endif
  }
 -- 
-2.55.0
+2.56.1
 

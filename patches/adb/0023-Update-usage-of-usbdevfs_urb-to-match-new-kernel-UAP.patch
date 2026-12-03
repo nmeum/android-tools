@@ -1,4 +1,4 @@
-From c830c90995fc0877348e2ed9cdeccf9b739138d2 Mon Sep 17 00:00:00 2001
+From 0cebcb8964d70d98966a642375ce2a2319be143c Mon Sep 17 00:00:00 2001
 From: Anatol Pomozov <anatol.pomozov@gmail.com>
 Date: Mon, 10 Oct 2022 10:47:57 -0700
 Subject: [PATCH] Update usage of usbdevfs_urb to match new kernel UAPI
@@ -37,10 +37,10 @@ Signed-off-by: Anatol Pomozov <anatol.pomozov@gmail.com>
  1 file changed, 14 insertions(+), 10 deletions(-)
 
 diff --git a/client/usb_linux.cpp b/client/usb_linux.cpp
-index 7f926266..235a21be 100644
+index 5155d057..673607db 100644
 --- a/client/usb_linux.cpp
 +++ b/client/usb_linux.cpp
-@@ -76,8 +76,8 @@ struct usb_handle {
+@@ -74,8 +74,8 @@ struct usb_handle {
      // to fill in those values, ignore this warning.
  #pragma clang diagnostic push
  #pragma clang diagnostic ignored "-Wgnu-variable-sized-type-not-at-end"
@@ -51,43 +51,43 @@ index 7f926266..235a21be 100644
  #pragma clang diagnostic pop
  
      bool urb_in_busy = false;
-@@ -303,7 +303,7 @@ static int usb_bulk_write(usb_handle* h, const void* data, int len) {
+@@ -313,7 +313,7 @@ static int usb_bulk_write(usb_handle* h, const void* data, int len) {
      std::unique_lock<std::mutex> lock(h->mutex);
-     D("++ usb_bulk_write ++");
+     VLOG(USB) << "++ usb_bulk_write ++";
  
 -    usbdevfs_urb* urb = &h->urb_out;
 +    usbdevfs_urb* urb = h->urb_out;
      memset(urb, 0, sizeof(*urb));
      urb->type = USBDEVFS_URB_TYPE_BULK;
      urb->endpoint = h->ep_out;
-@@ -342,7 +342,7 @@ static int usb_bulk_read(usb_handle* h, void* data, int len) {
+@@ -352,7 +352,7 @@ static int usb_bulk_read(usb_handle* h, void* data, int len) {
      std::unique_lock<std::mutex> lock(h->mutex);
-     D("++ usb_bulk_read ++");
+     VLOG(USB) << "++ usb_bulk_read ++";
  
 -    usbdevfs_urb* urb = &h->urb_in;
 +    usbdevfs_urb* urb = h->urb_in;
      memset(urb, 0, sizeof(*urb));
      urb->type = USBDEVFS_URB_TYPE_BULK;
      urb->endpoint = h->ep_in;
-@@ -387,7 +387,7 @@ static int usb_bulk_read(usb_handle* h, void* data, int len) {
-         }
-         D("[ urb @%p status = %d, actual = %d ]", out, out->status, out->actual_length);
+@@ -398,7 +398,7 @@ static int usb_bulk_read(usb_handle* h, void* data, int len) {
+         VLOG(USB) << android::base::StringPrintf("[ urb @%p status = %d, actual = %d ]", out,
+                                                  out->status, out->actual_length);
  
 -        if (out == &h->urb_in) {
 +        if (out == h->urb_in) {
-             D("[ reap urb - IN complete ]");
+             VLOG(USB) << "[ reap urb - IN complete ]";
              h->urb_in_busy = false;
              if (urb->status != 0) {
-@@ -396,7 +396,7 @@ static int usb_bulk_read(usb_handle* h, void* data, int len) {
+@@ -407,7 +407,7 @@ static int usb_bulk_read(usb_handle* h, void* data, int len) {
              }
              return urb->actual_length;
          }
 -        if (out == &h->urb_out) {
 +        if (out == h->urb_out) {
-             D("[ reap urb - OUT compelete ]");
+             VLOG(USB) << "[ reap urb - OUT complete ]";
              h->urb_out_busy = false;
              h->cv.notify_all();
-@@ -500,10 +500,10 @@ void usb_kick(usb_handle* h) {
+@@ -513,10 +513,10 @@ void usb_kick(usb_handle* h) {
              ** but this ensures that a reader blocked on REAPURB
              ** will get unblocked
              */
@@ -102,16 +102,16 @@ index 7f926266..235a21be 100644
              h->urb_in_busy = false;
              h->urb_out_busy = false;
              h->cv.notify_all();
-@@ -519,6 +519,8 @@ int usb_close(usb_handle* h) {
+@@ -532,6 +532,8 @@ int usb_close(usb_handle* h) {
  
-     D("-- usb close %p (fd = %d) --", h, h->fd);
+     DLOG(USB) << android::base::StringPrintf("-- usb close %p (fd = %d) --", h, h->fd);
  
 +    delete h->urb_in;
 +    delete h->urb_out;
      delete h;
  
      return 0;
-@@ -572,6 +574,8 @@ static void register_device(const char* dev_name, const char* dev_path, unsigned
+@@ -587,6 +589,8 @@ static void register_device(const char* dev_name, const char* dev_path, unsigned
      usb->ep_out = ep_out;
      usb->zero_mask = zero_mask;
      usb->max_packet_size = max_packet_size;
@@ -121,5 +121,5 @@ index 7f926266..235a21be 100644
      // Initialize mark so we don't get garbage collected after the device scan.
      usb->mark = true;
 -- 
-2.38.0
+2.56.1
 
