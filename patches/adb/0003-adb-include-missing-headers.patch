@@ -1,4 +1,4 @@
-From f2449b0a2db8ec1c674c0ff60f94891ef4c90f1c Mon Sep 17 00:00:00 2001
+From edcfea31a3381decc13f4550e412e5d84b8e968b Mon Sep 17 00:00:00 2001
 From: Biswapriyo Nath <nathbappai@gmail.com>
 Date: Thu, 1 Feb 2024 19:39:48 +0530
 Subject: [PATCH] adb include missing headers
@@ -22,7 +22,7 @@ index c52d2553..5e9f5352 100644
      DLOG(USB) << "\nNetlink: NEW MESSAGE";
      if (len <= 0) {
 diff --git a/sysdeps/uio.h b/sysdeps/uio.h
-index f3ace642..266a20bd 100644
+index f3ace64..266a20b 100644
 --- a/sysdeps/uio.h
 +++ b/sysdeps/uio.h
 @@ -34,6 +34,7 @@ ssize_t adb_writev(borrowed_fd fd, const adb_iovec* iov, int iovcnt);
@@ -34,5 +34,5 @@ index f3ace642..266a20bd 100644
  using adb_iovec = struct iovec;
  inline ssize_t adb_writev(borrowed_fd fd, const adb_iovec* iov, int iovcnt) {
 -- 
-2.56.1
+2.55.0
 

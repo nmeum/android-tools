@@ -1,4 +1,4 @@
-From 0cebcb8964d70d98966a642375ce2a2319be143c Mon Sep 17 00:00:00 2001
+From c830c90995fc0877348e2ed9cdeccf9b739138d2 Mon Sep 17 00:00:00 2001
 From: Anatol Pomozov <anatol.pomozov@gmail.com>
 Date: Mon, 10 Oct 2022 10:47:57 -0700
 Subject: [PATCH] Update usage of usbdevfs_urb to match new kernel UAPI
@@ -37,7 +37,7 @@ Signed-off-by: Anatol Pomozov <anatol.pomozov@gmail.com>
  1 file changed, 14 insertions(+), 10 deletions(-)
 
 diff --git a/client/usb_linux.cpp b/client/usb_linux.cpp
-index 5155d057..673607db 100644
+index 7f926266..235a21be 100644
 --- a/client/usb_linux.cpp
 +++ b/client/usb_linux.cpp
 @@ -74,8 +74,8 @@ struct usb_handle {
@@ -121,5 +121,5 @@ index 5155d057..673607db 100644
      // Initialize mark so we don't get garbage collected after the device scan.
      usb->mark = true;
 -- 
-2.56.1
+2.38.0
 

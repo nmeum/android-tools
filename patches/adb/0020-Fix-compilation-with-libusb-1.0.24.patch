@@ -1,4 +1,4 @@
-From 6454c914a6a35b8860a4506ce54f0492b89183e0 Mon Sep 17 00:00:00 2001
+From dc91693fd1c4190fcae4c681a401118e33028480 Mon Sep 17 00:00:00 2001
 From: jershell <jershell@mail.ru>
 Date: Mon, 6 Jun 2022 16:29:40 +0300
 Subject: [PATCH] fix for Fix-compilation-with-libusb
@@ -8,7 +8,7 @@ Subject: [PATCH] fix for Fix-compilation-with-libusb
  1 file changed, 1 insertion(+), 1 deletion(-)
 
 diff --git a/client/usb_libusb_device.cpp b/client/usb_libusb_device.cpp
-index 09af78eb..090d9ab9 100644
+index dd51963..d5d162d 100644
 --- a/client/usb_libusb_device.cpp
 +++ b/client/usb_libusb_device.cpp
 @@ -450,7 +450,7 @@ bool LibUsbDevice::OpenDeviceHandle() {
@@ -21,5 +21,5 @@ index 09af78eb..090d9ab9 100644
      }
  
 -- 
-2.56.1
+2.53.0
 

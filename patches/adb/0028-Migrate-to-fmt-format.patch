@@ -1,4 +1,4 @@
-From 09ad684934fe6e4d181769472125dc84b2ee9c40 Mon Sep 17 00:00:00 2001
+From 73c5f3d3753ccdd40a43fe1981150df8c71dbf23 Mon Sep 17 00:00:00 2001
 From: LuK1337 <priv.luk@gmail.com>
 Date: Fri, 13 Mar 2026 00:15:41 +0100
 Subject: [PATCH] Migrate to fmt::format()
@@ -26,7 +26,7 @@ Restores support for older toolchains.
  18 files changed, 77 insertions(+), 65 deletions(-)
 
 diff --git a/adb.cpp b/adb.cpp
-index 51b77198..2337e152 100644
+index 8f01d95..1197bdd 100644
 --- a/adb.cpp
 +++ b/adb.cpp
 @@ -46,6 +46,7 @@
@@ -47,7 +47,7 @@ index 51b77198..2337e152 100644
                                   ((char*)(&(p->msg.command)))[3]);
  
 diff --git a/client/adb_wifi.cpp b/client/adb_wifi.cpp
-index 1759b463..402de0da 100644
+index 0141d9c..8a00f8d 100644
 --- a/client/adb_wifi.cpp
 +++ b/client/adb_wifi.cpp
 @@ -25,6 +25,7 @@
@@ -68,7 +68,7 @@ index 1759b463..402de0da 100644
                                               : host,
                         waiter.OnResult, &waiter)) {
 diff --git a/client/adbmdns/adbmdns.cpp b/client/adbmdns/adbmdns.cpp
-index 6a90ce1b..7b6c7152 100644
+index dd88283..ee0005e 100644
 --- a/client/adbmdns/adbmdns.cpp
 +++ b/client/adbmdns/adbmdns.cpp
 @@ -17,6 +17,8 @@
@@ -257,7 +257,7 @@ index 9ebf6285..4377bbba 100644
      std::unique_ptr<DIR, DirDeleter> proc_dir(opendir("/proc"));
      if (!proc_dir) {
 diff --git a/client/discovered_services.cpp b/client/discovered_services.cpp
-index ff63e1b3..2223ead8 100644
+index a5fd0d5..7e7ceb0 100644
 --- a/client/discovered_services.cpp
 +++ b/client/discovered_services.cpp
 @@ -18,6 +18,8 @@
@@ -288,7 +288,7 @@ index ff63e1b3..2223ead8 100644
          return {};
      }
 diff --git a/client/discovered_services.h b/client/discovered_services.h
-index 73fefd4f..7bd24137 100644
+index 73fefd4..7bd2413 100644
 --- a/client/discovered_services.h
 +++ b/client/discovered_services.h
 @@ -17,10 +17,10 @@
@@ -322,7 +322,7 @@ index 73fefd4f..7bd24137 100644
      }
  
 diff --git a/client/incremental.cpp b/client/incremental.cpp
-index d63a6d16..e93132c7 100644
+index d63a6d1..e93132c 100644
 --- a/client/incremental.cpp
 +++ b/client/incremental.cpp
 @@ -18,7 +18,6 @@
@@ -429,7 +429,7 @@ index d63a6d16..e93132c7 100644
      }
      // Truncate to '\0'. `ReadFdExactly` reads until the end of the steam and leaves the remaining
 diff --git a/client/incremental_utils.cpp b/client/incremental_utils.cpp
-index d8c5a18c..7147203a 100644
+index fae5f83..1eb7961 100644
 --- a/client/incremental_utils.cpp
 +++ b/client/incremental_utils.cpp
 @@ -19,7 +19,6 @@
@@ -503,7 +503,7 @@ index d8c5a18c..7147203a 100644
      }
      return std::make_pair(offset, tree_size);
 diff --git a/client/transport_mdns.cpp b/client/transport_mdns.cpp
-index 303b06f5..477cd2c0 100644
+index b643fce..809f156 100644
 --- a/client/transport_mdns.cpp
 +++ b/client/transport_mdns.cpp
 @@ -29,6 +29,7 @@
@@ -544,7 +544,7 @@ index 303b06f5..477cd2c0 100644
  }
  
 diff --git a/client/usb_libusb_device.cpp b/client/usb_libusb_device.cpp
-index 090d9ab9..c69808bc 100644
+index d5d162d..f75178e 100644
 --- a/client/usb_libusb_device.cpp
 +++ b/client/usb_libusb_device.cpp
 @@ -22,7 +22,6 @@
@@ -586,7 +586,7 @@ index 090d9ab9..c69808bc 100644
  }
  
 diff --git a/client/usb_libusb_hotplug.cpp b/client/usb_libusb_hotplug.cpp
-index 7931af60..74a7b2d1 100644
+index 125db35..9570570 100644
 --- a/client/usb_libusb_hotplug.cpp
 +++ b/client/usb_libusb_hotplug.cpp
 @@ -33,6 +33,8 @@
@@ -608,7 +608,7 @@ index 7931af60..74a7b2d1 100644
          return;
      }
 diff --git a/client/usb_osx.cpp b/client/usb_osx.cpp
-index 8e8facfa..ed0f321e 100644
+index 0e5af48..730150b 100644
 --- a/client/usb_osx.cpp
 +++ b/client/usb_osx.cpp
 @@ -39,6 +39,7 @@
@@ -703,7 +703,7 @@ index d15288c7..f29c3e88 100644
  }
  
 diff --git a/socket_spec.cpp b/socket_spec.cpp
-index da9f100b..ccdca92e 100644
+index da9f100..e298dc3 100644
 --- a/socket_spec.cpp
 +++ b/socket_spec.cpp
 @@ -26,6 +26,7 @@
@@ -724,7 +724,7 @@ index da9f100b..ccdca92e 100644
                  }
              } else {
 diff --git a/transport.cpp b/transport.cpp
-index 2d293e6b..d53ee291 100644
+index 09d7d20..4659717 100644
 --- a/transport.cpp
 +++ b/transport.cpp
 @@ -46,6 +46,7 @@
@@ -745,5 +745,5 @@ index 2d293e6b..d53ee291 100644
                                   ((char*)(&(p->msg.command)))[3]);
  
 -- 
-2.56.1
+2.55.0
 

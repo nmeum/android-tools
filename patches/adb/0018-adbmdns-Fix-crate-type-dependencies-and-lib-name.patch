@@ -1,4 +1,4 @@
-From bcd174e1ad69e95f162c0c71d624e31b3dad1169 Mon Sep 17 00:00:00 2001
+From 5f83bc5634b857b4503167ce46e1772d03e573ee Mon Sep 17 00:00:00 2001
 From: LuK1337 <priv.luk@gmail.com>
 Date: Sat, 1 Aug 2026 20:11:03 +0200
 Subject: [PATCH] adbmdns: Fix crate type, dependencies and lib name
@@ -8,7 +8,7 @@ Subject: [PATCH] adbmdns: Fix crate type, dependencies and lib name
  1 file changed, 4 insertions(+), 3 deletions(-)
 
 diff --git a/client/adbmdns/Cargo.toml b/client/adbmdns/Cargo.toml
-index 1258e4f..6e691f2 100644
+index 63e08e6..1446935 100644
 --- a/client/adbmdns/Cargo.toml
 +++ b/client/adbmdns/Cargo.toml
 @@ -4,8 +4,9 @@ version = "0.1.0"
@@ -38,5 +38,5 @@ index 1258e4f..6e691f2 100644
  features = [
      "Win32_Foundation",
 -- 
-2.56.1
+2.55.0
 
