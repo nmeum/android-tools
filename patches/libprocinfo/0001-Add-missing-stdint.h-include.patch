@@ -1,0 +1,24 @@
+From 13d5c6bc0123e5446a253c0b9b5e02c99b5b74f7 Mon Sep 17 00:00:00 2001
+From: LuK1337 <priv.luk@gmail.com>
+Date: Tue, 1 Dec 2026 20:58:25 +0100
+Subject: [PATCH] Add missing stdint.h include
+
+---
+ include/procinfo/process.h | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/include/procinfo/process.h b/include/procinfo/process.h
+index a6dc981..5f933cf 100644
+--- a/include/procinfo/process.h
++++ b/include/procinfo/process.h
+@@ -19,6 +19,7 @@
+ #include <dirent.h>
+ #include <errno.h>
+ #include <fcntl.h>
++#include <stdint.h>
+ #include <stdlib.h>
+ #include <sys/types.h>
+ #include <unistd.h>
+-- 
+2.56.1
+

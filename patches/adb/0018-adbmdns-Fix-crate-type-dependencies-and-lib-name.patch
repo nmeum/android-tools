@@ -22,7 +22,7 @@ index 63e08e6..1446935 100644
  
  [dependencies]
  socket2 = { version = "0.4.0", features = ["all"] }
-@@ -14,11 +15,11 @@ simple-dns = "0.11.0"
+@@ -14,12 +15,12 @@ simple-dns = "0.11.0"
  zerocopy = { version = "0.8.26", features = ["derive"] }
  libc = "0.2.174"
  anyhow = "1.0.99"
@@ -30,6 +30,7 @@ index 63e08e6..1446935 100644
 +nix = { version = "0.29.0", features = ["net", "socket", "uio"] }
  if-addrs = "0.14.0"
  mio = { version = "1.1.0", features = ["net", "os-poll"] }
+ libloading = "0.8.6"
  
 -[dependencies.windows-sys]
 +[target.'cfg(windows)'.dependencies.windows-sys]

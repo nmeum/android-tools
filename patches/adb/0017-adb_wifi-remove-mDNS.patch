@@ -12,7 +12,7 @@ diff --git a/client/adb_wifi.cpp b/client/adb_wifi.cpp
 index 0f4231f..0141d9c 100644
 --- a/client/adb_wifi.cpp
 +++ b/client/adb_wifi.cpp
-@@ -177,7 +177,11 @@ bool KnownWifiHostsFile::IsKnownHost(const std::string& host) {
+@@ -180,7 +180,11 @@ bool KnownWifiHostsFile::IsKnownHost(const std::string& host) {
  
  void adb_wifi_pair_device(const std::string& host, const std::string& password,
                            std::string& response) {
@@ -24,8 +24,8 @@ index 0f4231f..0141d9c 100644
  
      if (!mdns_info.has_value()) {
          // Check the address for a valid address and port.
-@@ -249,5 +253,7 @@ void adb_wifi_pair_device(const std::string& host, const std::string& password,
-     known_wifi_hosts_file.AddKnownHost(device_guid);
+@@ -252,5 +256,7 @@ void adb_wifi_pair_device(const std::string& host, const std::string& password,
+     GetKnownWifiHostsFile().AddKnownHost(device_guid);
  
      // Try to auto-connect.
 +#if ADB_MDNS

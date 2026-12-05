@@ -11,12 +11,12 @@ diff --git a/client/usb_libusb_device.cpp b/client/usb_libusb_device.cpp
 index dd51963..d5d162d 100644
 --- a/client/usb_libusb_device.cpp
 +++ b/client/usb_libusb_device.cpp
-@@ -459,7 +459,7 @@ bool LibUsbDevice::OpenDeviceHandle() {
+@@ -450,7 +450,7 @@ bool LibUsbDevice::OpenDeviceHandle() {
  
      int rc = libusb_open(device_, &device_handle_);
      if (rc != 0) {
--        VLOG(USB) << "Unable to open device: " << GetSerial() << " :" << libusb_strerror(rc);
-+        VLOG(USB) << "Unable to open device: " << GetSerial() << " :" << libusb_strerror(static_cast<libusb_error>(rc));
+-        DLOG(USB) << "Unable to open device: " << GetSerial() << " :" << libusb_strerror(rc);
++        DLOG(USB) << "Unable to open device: " << GetSerial() << " :" << libusb_strerror(static_cast<libusb_error>(rc));
          return false;
      }
  

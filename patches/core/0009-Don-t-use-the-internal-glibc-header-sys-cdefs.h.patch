@@ -79,7 +79,7 @@ index 954f049a6f..48b3b59e43 100644
  
  // Forward declare these classes so not everyone has to include GWP-ASan
  // headers.
-@@ -98,4 +99,6 @@ static void __attribute__((__unused__)) debuggerd_register_handlers(struct sigac
+@@ -94,4 +95,6 @@ static void __attribute__((__unused__)) debuggerd_register_handlers(struct sigac
    sigaction(BIONIC_SIGNAL_DEBUGGER, action, nullptr);
  }
  
@@ -426,7 +426,7 @@ index 9bd212af3b..88d4b22ef0 100644
  
  typedef struct gid_list {
    /** Number of gids. */
-@@ -81,4 +83,6 @@ bool packagelist_parse_file(const char* path, bool (*callback)(pkg_info* info, v
+@@ -91,4 +93,6 @@ bool packagelist_parse_file(const char* path, bool (*callback)(pkg_info* info, v
  /** Frees the given `pkg_info`. */
  void packagelist_free(pkg_info* info);
  
@@ -820,9 +820,9 @@ diff --git a/trusty/storage/lib/include/trusty/lib/storage.h b/trusty/storage/li
 index d9097e6225..e1956cd816 100644
 --- a/trusty/storage/lib/include/trusty/lib/storage.h
 +++ b/trusty/storage/lib/include/trusty/lib/storage.h
-@@ -35,7 +35,9 @@
- 
- #define STORAGE_MAX_NAME_LENGTH_BYTES STORAGE_MAX_NAME_SIZE
+@@ -33,7 +33,9 @@
+  */
+ #define STORAGE_MAX_NAME_SIZE (STORAGE_MAX_NAME_LENGTH + 1 /* nul byte */)
  
 -__BEGIN_DECLS
 +#ifdef __cplusplus
@@ -831,7 +831,7 @@ index d9097e6225..e1956cd816 100644
  
  typedef uint32_t storage_session_t;
  typedef uint64_t file_handle_t;
-@@ -165,4 +167,6 @@ int storage_get_file_size(file_handle_t handle, storage_off_t *size);
+@@ -163,4 +165,6 @@ int storage_get_file_size(file_handle_t handle, storage_off_t *size);
  int storage_end_transaction(storage_session_t session, bool complete);
  
  

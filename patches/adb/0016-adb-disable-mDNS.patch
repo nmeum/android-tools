@@ -14,7 +14,7 @@ diff --git a/adb.cpp b/adb.cpp
 index a4794e9..e23d4a3 100644
 --- a/adb.cpp
 +++ b/adb.cpp
-@@ -1257,6 +1257,7 @@ bool is_usb_enabled() {
+@@ -1259,6 +1259,7 @@ bool is_usb_enabled() {
  }
  
  static bool handle_mdns_request(std::string_view service, int reply_fd) {
@@ -22,7 +22,7 @@ index a4794e9..e23d4a3 100644
      if (!android::base::ConsumePrefix(&service, "mdns:")) {
          return false;
      }
-@@ -1271,6 +1272,7 @@ static bool handle_mdns_request(std::string_view service, int reply_fd) {
+@@ -1273,6 +1274,7 @@ static bool handle_mdns_request(std::string_view service, int reply_fd) {
          SendOkay(reply_fd, services_list);
          return true;
      }
@@ -34,7 +34,7 @@ diff --git a/client/commandline.cpp b/client/commandline.cpp
 index 4f43fb9..0e77793 100644
 --- a/client/commandline.cpp
 +++ b/client/commandline.cpp
-@@ -1950,6 +1950,10 @@ int adb_commandline(int argc, const char** argv) {
+@@ -1958,6 +1958,10 @@ int adb_commandline(int argc, const char** argv) {
          ReadOrderlyShutdown(fd);
          return 0;
      } else if (!strcmp(argv[0], "mdns")) {

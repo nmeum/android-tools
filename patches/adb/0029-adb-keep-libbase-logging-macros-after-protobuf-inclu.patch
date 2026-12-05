@@ -1,0 +1,386 @@
+From f359085b1160c6c5c2b2e0b0b58200f0bbd97553 Mon Sep 17 00:00:00 2001
+From: Felix Yan <felixonmars@archlinux.org>
+Date: Thu, 27 Aug 2026 16:00:00 +0800
+Subject: [PATCH] adb: keep libbase logging macros after protobuf includes
+
+Protobuf 36's descriptor.h includes absl/log/log.h, which defines the
+short LOG and VLOG macros. Several adb sources include generated protobuf
+headers after adb's libbase logging/trace headers; those protobuf headers
+then replace adb's macros and make adb_trace.h's LOG(DEBUG) expand as
+Abseil logging, where DEBUG is not a valid severity.
+
+sysdeps.h is the first include for most adb translation units. Extend its
+existing protobuf-first include to cover descriptor.h as well, so Abseil's
+short logging macros are seen before android-base/logging.h and adb_trace.h
+install adb's macros. Include sysdeps.h first from mdns_tracker.cpp too,
+matching the rest of adb host sources.
+
+This keeps adb's logging behavior intact and avoids per-include macro
+save/restore blocks.
+---
+ adb_io.cpp                            | 2 +-
+ adb_mdns.cpp                          | 1 +
+ adb_utils.cpp                         | 2 +-
+ client/adb_install.cpp                | 2 +-
+ client/adbmdns/adbmdns.cpp            | 1 +
+ client/adbusb/adb_usb_connection.cpp  | 1 +
+ client/adbusb/macos.cpp               | 5 +++--
+ client/auth.cpp                       | 3 ++-
+ client/discovered_services.cpp        | 1 +
+ client/incremental_server.cpp         | 2 +-
+ client/incremental_utils.cpp          | 2 +-
+ client/mdns_tracker.cpp               | 2 ++
+ client/transport_mdns.cpp             | 2 +-
+ client/usb_libusb.cpp                 | 1 +
+ client/usb_libusb_device.cpp          | 1 +
+ client/usb_libusb_hotplug.cpp         | 4 ++--
+ client/usb_libusb_inhouse_hotplug.cpp | 3 ++-
+ client/usb_linux_netlink.cpp          | 1 +
+ fdevent/fdevent_epoll.cpp             | 1 +
+ sysdeps.h                             | 9 ++++++---
+ 20 files changed, 31 insertions(+), 15 deletions(-)
+
+diff --git a/adb_io.cpp b/adb_io.cpp
+index 0541f9da..41d2e038 100644
+--- a/adb_io.cpp
++++ b/adb_io.cpp
+@@ -14,6 +14,7 @@
+  * limitations under the License.
+  */
+ 
++#include "sysdeps.h"
+ #include "adb_io.h"
+ 
+ #include <unistd.h>
+@@ -30,7 +31,6 @@
+ #include "adb.h"
+ #include "adb_trace.h"
+ #include "adb_utils.h"
+-#include "sysdeps.h"
+ 
+ bool SendProtocolString(borrowed_fd fd, std::string_view s) {
+     unsigned int length = s.size();
+diff --git a/adb_mdns.cpp b/adb_mdns.cpp
+index a49b2cc8..1983232c 100644
+--- a/adb_mdns.cpp
++++ b/adb_mdns.cpp
+@@ -14,6 +14,7 @@
+  * limitations under the License.
+  */
+ 
++#include "sysdeps.h"
+ #include "adb_mdns.h"
+ 
+ #include <algorithm>
+diff --git a/adb_utils.cpp b/adb_utils.cpp
+index 0b537440..7f45f1c5 100644
+--- a/adb_utils.cpp
++++ b/adb_utils.cpp
+@@ -14,6 +14,7 @@
+  * limitations under the License.
+  */
+ 
++#include "sysdeps.h"
+ #include "adb_utils.h"
+ #include "adb_unique_fd.h"
+ 
+@@ -33,7 +34,6 @@
+ 
+ #include "adb.h"
+ #include "adb_trace.h"
+-#include "sysdeps.h"
+ 
+ #ifdef _WIN32
+ #  ifndef WIN32_LEAN_AND_MEAN
+diff --git a/client/adb_install.cpp b/client/adb_install.cpp
+index a5b85063..408228ab 100644
+--- a/client/adb_install.cpp
++++ b/client/adb_install.cpp
+@@ -14,6 +14,7 @@
+  * limitations under the License.
+  */
+ 
++#include "sysdeps.h"
+ #include "adb_install.h"
+ 
+ #include <fcntl.h>
+@@ -39,7 +40,6 @@
+ #include "commandline.h"
+ #include "fastdeploy.h"
+ #include "incremental.h"
+-#include "sysdeps.h"
+ 
+ using namespace std::literals;
+ 
+diff --git a/client/adbmdns/adbmdns.cpp b/client/adbmdns/adbmdns.cpp
+index 7b6c7152..906722c0 100644
+--- a/client/adbmdns/adbmdns.cpp
++++ b/client/adbmdns/adbmdns.cpp
+@@ -14,6 +14,7 @@
+  * limitations under the License.
+  */
+ 
++#include "sysdeps.h"
+ #include "adbmdns.h"
+ #include "adbmdns_bridge.h"
+ 
+diff --git a/client/adbusb/adb_usb_connection.cpp b/client/adbusb/adb_usb_connection.cpp
+index 3d4e7691..223d12f4 100644
+--- a/client/adbusb/adb_usb_connection.cpp
++++ b/client/adbusb/adb_usb_connection.cpp
+@@ -14,6 +14,7 @@
+  * limitations under the License.
+  */
+ 
++#include "sysdeps.h"
+ #include "adb_usb_connection.h"
+ 
+ #include "adb_trace.h"
+diff --git a/client/adbusb/macos.cpp b/client/adbusb/macos.cpp
+index 1013e9e6..79867b7a 100644
+--- a/client/adbusb/macos.cpp
++++ b/client/adbusb/macos.cpp
+@@ -14,6 +14,8 @@
+  * limitations under the License.
+  */
+ 
++#include "sysdeps.h"
++
+ #include <CoreFoundation/CoreFoundation.h>
+ 
+ #include <IOKit/IOCFPlugIn.h>
+@@ -41,7 +43,6 @@
+ #include "adb_usb_descriptors.h"
+ #include "client/adbusb/adb_usb_connection.h"
+ #include "client/usb.h"
+-#include "sysdeps.h"
+ #include "transport.h"
+ #include "types.h"
+ 
+@@ -641,4 +642,4 @@ void init() {
+     DLOG(USB) << "Initializing libadbusbconnection for macOS";
+     std::thread(RunLoopThread).detach();
+ }
+-}  // namespace libadbusbconnection
+\ No newline at end of file
++}  // namespace libadbusbconnection
+diff --git a/client/auth.cpp b/client/auth.cpp
+index 8b3e01a4..4bb25a86 100644
+--- a/client/auth.cpp
++++ b/client/auth.cpp
+@@ -14,6 +14,8 @@
+  * limitations under the License.
+  */
+ 
++#include "sysdeps.h"
++
+ #include <dirent.h>
+ #include <stdio.h>
+ #include <stdlib.h>
+@@ -47,7 +49,6 @@
+ #include "adb_auth.h"
+ #include "adb_io.h"
+ #include "adb_utils.h"
+-#include "sysdeps.h"
+ #include "transport.h"
+ 
+ static std::mutex& g_keys_mutex = *new std::mutex;
+diff --git a/client/discovered_services.cpp b/client/discovered_services.cpp
+index 2223ead8..996a16e9 100644
+--- a/client/discovered_services.cpp
++++ b/client/discovered_services.cpp
+@@ -14,6 +14,7 @@
+  * limitations under the License.
+  */
+ 
++#include "sysdeps.h"
+ #include "discovered_services.h"
+ 
+ #include "adb_trace.h"
+diff --git a/client/incremental_server.cpp b/client/incremental_server.cpp
+index e1c29c7f..43d7ce53 100644
+--- a/client/incremental_server.cpp
++++ b/client/incremental_server.cpp
+@@ -14,6 +14,7 @@
+  * limitations under the License.
+  */
+ 
++#include "sysdeps.h"
+ #include "incremental_server.h"
+ 
+ #include <inttypes.h>
+@@ -40,7 +41,6 @@
+ #include "adb_unique_fd.h"
+ #include "adb_utils.h"
+ #include "incremental_utils.h"
+-#include "sysdeps.h"
+ 
+ namespace incremental {
+ 
+diff --git a/client/incremental_utils.cpp b/client/incremental_utils.cpp
+index 7147203a..9d3065f1 100644
+--- a/client/incremental_utils.cpp
++++ b/client/incremental_utils.cpp
+@@ -14,6 +14,7 @@
+  * limitations under the License.
+  */
+ 
++#include "sysdeps.h"
+ #include "incremental_utils.h"
+ 
+ #include <algorithm>
+@@ -33,7 +34,6 @@
+ 
+ #include "adb_io.h"
+ #include "adb_trace.h"
+-#include "sysdeps.h"
+ 
+ using namespace std::literals;
+ 
+diff --git a/client/mdns_tracker.cpp b/client/mdns_tracker.cpp
+index 7478d062..98866e89 100644
+--- a/client/mdns_tracker.cpp
++++ b/client/mdns_tracker.cpp
+@@ -14,6 +14,8 @@
+  * limitations under the License.
+  */
+ 
++#include "sysdeps.h"
++
+ #include "mdns_tracker.h"
+ 
+ #include <list>
+diff --git a/client/transport_mdns.cpp b/client/transport_mdns.cpp
+index 477cd2c0..23d0bf60 100644
+--- a/client/transport_mdns.cpp
++++ b/client/transport_mdns.cpp
+@@ -14,6 +14,7 @@
+  * limitations under the License.
+  */
+ 
++#include "sysdeps.h"
+ #include "transport.h"
+ 
+ #ifdef _WIN32
+@@ -43,7 +44,6 @@
+ 
+ #include "fdevent/fdevent.h"
+ #include "mdns_tracker.h"
+-#include "sysdeps.h"
+ 
+ namespace {
+ 
+diff --git a/client/usb_libusb.cpp b/client/usb_libusb.cpp
+index 55e659f8..39b67d71 100644
+--- a/client/usb_libusb.cpp
++++ b/client/usb_libusb.cpp
+@@ -14,6 +14,7 @@
+  * limitations under the License.
+  */
+ 
++#include "sysdeps.h"
+ #include "usb_libusb.h"
+ 
+ #include "android-base/logging.h"
+diff --git a/client/usb_libusb_device.cpp b/client/usb_libusb_device.cpp
+index c69808bc..21569685 100644
+--- a/client/usb_libusb_device.cpp
++++ b/client/usb_libusb_device.cpp
+@@ -14,6 +14,7 @@
+  * limitations under the License.
+  */
+ 
++#include "sysdeps.h"
+ #include "usb_libusb_device.h"
+ 
+ #include <stdint.h>
+diff --git a/client/usb_libusb_hotplug.cpp b/client/usb_libusb_hotplug.cpp
+index 74a7b2d1..72e1f245 100644
+--- a/client/usb_libusb_hotplug.cpp
++++ b/client/usb_libusb_hotplug.cpp
+@@ -14,11 +14,11 @@
+  * limitations under the License.
+  */
+ 
++#include "sysdeps.h"
+ #include "usb_libusb_hotplug.h"
+ 
+ #include "adb_trace.h"
+ #include "adb_utils.h"
+-#include "sysdeps.h"
+ #include "usb_libusb.h"
+ #include "usb_libusb_inhouse_hotplug.h"
+ 
+@@ -270,4 +270,4 @@ void usb_init() {
+         usb_init_inhouse_hotplug();
+     }
+ }
+-}  // namespace libusb
+\ No newline at end of file
++}  // namespace libusb
+diff --git a/client/usb_libusb_inhouse_hotplug.cpp b/client/usb_libusb_inhouse_hotplug.cpp
+index 2d8f163b..a6640c31 100644
+--- a/client/usb_libusb_inhouse_hotplug.cpp
++++ b/client/usb_libusb_inhouse_hotplug.cpp
+@@ -14,6 +14,7 @@
+  * limitations under the License.
+  */
+ 
++#include "sysdeps.h"
+ #include "usb_libusb_inhouse_hotplug.h"
+ 
+ #include <chrono>
+@@ -95,4 +96,4 @@ void report_error(const LibUsbConnection& connection) {
+     std::lock_guard<std::mutex> lock(known_devices_mutex);
+     known_devices.erase(connection.GetSessionId());
+ }
+-}  // end namespace libusb_inhouse_hotplug
+\ No newline at end of file
++}  // end namespace libusb_inhouse_hotplug
+diff --git a/client/usb_linux_netlink.cpp b/client/usb_linux_netlink.cpp
+index 5e9f5352..ff0631e5 100644
+--- a/client/usb_linux_netlink.cpp
++++ b/client/usb_linux_netlink.cpp
+@@ -14,6 +14,7 @@
+  * limitations under the License.
+  */
+ 
++#include "sysdeps.h"
+ #include "usb_linux_netlink.h"
+ 
+ #include "adb_trace.h"
+diff --git a/fdevent/fdevent_epoll.cpp b/fdevent/fdevent_epoll.cpp
+index af3f4b1e..831a541b 100644
+--- a/fdevent/fdevent_epoll.cpp
++++ b/fdevent/fdevent_epoll.cpp
+@@ -14,6 +14,7 @@
+  * limitations under the License.
+  */
+ 
++#include "sysdeps.h"
+ #include "fdevent_epoll.h"
+ 
+ #if defined(__linux__)
+diff --git a/sysdeps.h b/sysdeps.h
+index bf0f2ec5..90262257 100644
+--- a/sysdeps.h
++++ b/sysdeps.h
+@@ -24,9 +24,12 @@
+ #  undef _WIN32
+ #endif
+ 
+-// Include this protobuf header first, because it uses some write() calls
+-// that we will redefine later. Not all modules that include sysdeps.h use
+-// protobufs, so only include it if it exists.
++// Include protobuf headers first, because they expose Abseil's LOG/VLOG macros
++// and use some write() calls that we will redefine later. Not all modules that
++// include sysdeps.h use protobufs, so only include them if they exist.
++#if __has_include("google/protobuf/descriptor.h")
++#include "google/protobuf/descriptor.h"
++#endif
+ #if __has_include("google/protobuf/io/coded_stream.h")
+ #include "google/protobuf/io/coded_stream.h"
+ #endif
+-- 
+2.56.1
+
