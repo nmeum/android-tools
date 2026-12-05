@@ -28,7 +28,9 @@ add_subdirectory(completions)
 set(ANDROID_MKE2FS_NAME "mke2fs.android")
 
 # Version of android-tools and the version of boringssl being used.
-# See: https://android.googlesource.com/platform/external/boringssl/+/platform-tools-${ANDROID_VERSION}/BORINGSSL_REVISION
+# See: https://android.googlesource.com/platform/development/+/${ANDROID_TAG}/sdk/plat_tools_source.prop_template
+# See: https://android.googlesource.com/platform/external/boringssl/+/${ANDROID_TAG}/BORINGSSL_REVISION
+set(ANDROID_TAG android-17.0.0_r2)
 set(ANDROID_VERSION 37.0.1)
 set(BORINGSSL_VERSION 825a42ab64264250e13bc4b94155d10ed9d92298)
 
